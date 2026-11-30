@@ -162,6 +162,7 @@ ln -sf "$DOTFILES/bin/battery-monitor" "$HOME/.local/bin/battery-monitor"
 ln -sf "$DOTFILES/bin/launch-waybar" "$HOME/.local/bin/launch-waybar"
 ln -sf "$DOTFILES/bin/caffeine" "$HOME/.local/bin/caffeine"
 ln -sf "$DOTFILES/bin/powermenu" "$HOME/.local/bin/powermenu"
+ln -sf "$DOTFILES/bin/monitor-sync" "$HOME/.local/bin/monitor-sync"
 
 # User files
 ln -sf "$DOTFILES/gitconfig" "$HOME/.gitconfig"

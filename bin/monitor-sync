@@ -1,0 +1,59 @@
+#!/bin/bash
+# Make the laptop panel match the external display's aspect ratio so the
+# mirrored image fills the external instead of being letterboxed.
+#
+# - Lid closed + external connected: laptop panel switches to the external's
+#   aspect ratio (at the panel's native width) and the external mirrors it.
+# - Lid open or no external: laptop panel returns to its native mode.
+#
+# Run at startup, on monitor hotplug and on lid switch (see hyprland.lua).
+
+LAPTOP="eDP-1"
+
+monitors=$(hyprctl monitors all -j) || exit 1
+
+external=$(jq -r --arg l "$LAPTOP" '[.[] | select(.name != $l)][0].name // empty' <<<"$monitors")
+
+lid_closed=false
+grep -q closed /proc/acpi/button/lid/LID*/state 2>/dev/null && lid_closed=true
+
+set_laptop_native() {
+    hyprctl eval "hl.monitor({output='$LAPTOP', mode='preferred', position='0x0', scale=1})" >/dev/null
+}
+
+if [ -z "$external" ] || [ "$lid_closed" = false ]; then
+    set_laptop_native
+    [ -n "$external" ] && hyprctl eval "hl.monitor({output='$external', mode='preferred', position='auto', scale=1, mirror='$LAPTOP'})" >/dev/null
+    exit 0
+fi
+
+# availableModes lists the preferred (EDID native) mode first, e.g. "1920x1080@60.00Hz".
+ext_mode=$(jq -r --arg e "$external" '.[] | select(.name == $e) | .availableModes[0] // empty' <<<"$monitors")
+panel_mode=$(jq -r --arg l "$LAPTOP" '.[] | select(.name == $l) | .availableModes[0] // empty' <<<"$monitors")
+
+if [[ ! $ext_mode =~ ^([0-9]+)x([0-9]+) ]]; then
+    set_laptop_native
+    exit 0
+fi
+ext_w=${BASH_REMATCH[1]}
+ext_h=${BASH_REMATCH[2]}
+
+if [[ $panel_mode =~ ^([0-9]+)x([0-9]+) ]]; then
+    panel_w=${BASH_REMATCH[1]}
+    panel_h=${BASH_REMATCH[2]}
+else
+    panel_w=1920
+    panel_h=1200
+fi
+
+# Largest mode with the external's aspect ratio that fits the panel,
+# rounded to even dimensions.
+laptop_w=$panel_w
+laptop_h=$(( (panel_w * ext_h / ext_w + 1) / 2 * 2 ))
+if [ "$laptop_h" -gt "$panel_h" ]; then
+    laptop_h=$panel_h
+    laptop_w=$(( (panel_h * ext_w / ext_h + 1) / 2 * 2 ))
+fi
+
+hyprctl eval "hl.monitor({output='$LAPTOP', mode='${laptop_w}x${laptop_h}@60', position='0x0', scale=1})" >/dev/null
+hyprctl eval "hl.monitor({output='$external', mode='preferred', position='auto', scale=1, mirror='$LAPTOP'})" >/dev/null

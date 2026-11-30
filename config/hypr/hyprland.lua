@@ -44,16 +44,21 @@ hl.env("XCURSOR_THEME", "catppuccin-mocha-dark-cursors")
 hl.env("XCURSOR_SIZE", "24")
 
 -- Monitors
-monitor("eDP-1", "1920x1080@60", "0x0", 1)
-monitor("HDMI-A-1", "1920x1080@60", "auto", 1, "eDP-1")
+monitor("eDP-1", "preferred", "0x0", 1)
+monitor("HDMI-A-1", "preferred", "auto", 1, "eDP-1")
 monitor("", "preferred", "auto", 1)
 
--- Lid switch handling - mirror laptop to HDMI at 1080p when lid closes
-bind("switch:on:Lid Switch", [[hyprctl keyword monitor "eDP-1, 1920x1080@60, auto, 1" && hyprctl keyword monitor "HDMI-A-1, 1920x1080@60, auto, 1, mirror, eDP-1"]], { locked = true })
-bind("switch:off:Lid Switch", [[hyprctl keyword monitor "eDP-1, 1920x1200@60, 0x0, 1"]], { locked = true })
+-- Laptop panel follows the external display's aspect ratio when the lid is
+-- closed so the mirror isn't letterboxed (see bin/monitor-sync)
+local monitor_sync = home .. "/.local/bin/monitor-sync"
+bind("switch:on:Lid Switch", monitor_sync, { locked = true })
+bind("switch:off:Lid Switch", monitor_sync, { locked = true })
+hl.on("monitor.added", function() hl.exec_cmd(monitor_sync) end)
+hl.on("monitor.removed", function() hl.exec_cmd(monitor_sync) end)
 
 -- Autostart
 hl.on("hyprland.start", function()
+    run_once(monitor_sync)
     run_once("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE XCURSOR_THEME XCURSOR_SIZE")
     run_once("/usr/lib/polkit-kde-authentication-agent-1")
     run_once("hypridle")
