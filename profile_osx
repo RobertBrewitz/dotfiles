@@ -1,0 +1,77 @@
+# macOS (zsh) profile. Linked to ~/.profile by osx.sh and sourced from ~/.zshrc.
+# The Arch/bash equivalent is `profile`.
+export LC_ALL=en_US.UTF-8
+
+PROMPT='$ %1~ :. '
+
+eval "$(/opt/homebrew/bin/brew shellenv)"
+export PATH="$HOME/.local/bin:$HOME/.local/sbin:$PATH"
+export CLICOLOR=1
+export GPG_TTY=$(tty)
+export EDITOR=nvim
+export SUDO_EDITOR="$(command -v nvim)"
+
+# History
+export HISTFILE="$HOME/.zsh_history"
+export HISTSIZE=100000
+export SAVEHIST=100000
+setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE SHARE_HISTORY
+
+# Completion (git, brew, etc.)
+fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
+autoload -Uz compinit && compinit
+
+# Aliases
+alias ..="cd .."
+alias ll='ls -alFh'
+alias la='ls -A'
+alias l='ls -CF'
+
+# Git aliases
+alias gf="git fetch --all --prune"
+alias gb="git branch"
+alias gdm="git branch --merged | egrep -v \"(^\*|master)\" | xargs git branch -d"
+alias gss="git submodule sync --recursive && git submodule update --init --recursive"
+alias gs="git status"
+alias gl="git log"
+
+# Patching
+pdiff () {
+  if [ "$#" -ne 3 ]; then
+    echo "Usage: pdiff <original> <modified> <output>"
+    return 1
+  fi
+
+  git diff --no-index --patch --output=$3 $1 $2
+}
+
+# Node version manager
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"
+
+if ccat -v >/dev/null 2>&1; then
+  alias cat=ccat
+fi
+
+# Secrets
+[ -f "$HOME/.secrets.bash" ] && . "$HOME/.secrets.bash"
+
+# Rust
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+
+# Renovate
+if [ -z "${RENOVATE_CONFIG_FILE:-}" ] && [ -f "$HOME/.config/renovate/config.json" ]; then
+  export RENOVATE_CONFIG_FILE="$HOME/.config/renovate/config.json"
+fi
+
+# tmuxifier
+if [ -d "$HOME/.tmux/plugins/tmuxifier/bin" ]; then
+  export PATH="$HOME/.tmux/plugins/tmuxifier/bin:$PATH"
+  eval "$(tmuxifier init -)"
+  export TMUXIFIER_LAYOUT_PATH="$HOME/.tmux/layouts"
+fi
+
+# golang
+export GOPATH=$HOME/go
+export PATH="$GOPATH/bin:$PATH"
